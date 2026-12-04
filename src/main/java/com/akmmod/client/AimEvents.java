@@ -81,7 +81,7 @@ public class AimEvents {
             return;
         }
         float aim = AkmClientState.aim((float) event.getPartialTick());
-        event.setFov(event.getFov() * (1.0F - 0.45F * aim));
+        event.setFOV(event.getFOV() * (1.0F - 0.45F * aim));
     }
 
     @SubscribeEvent
