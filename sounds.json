@@ -1,0 +1,14 @@
+{
+  "akm_shot": {
+    "subtitle": "subtitles.akmmod.akm_shot",
+    "sounds": ["akmmod:akm_shot"]
+  },
+  "akm_reload": {
+    "subtitle": "subtitles.akmmod.akm_reload",
+    "sounds": ["akmmod:akm_reload"]
+  },
+  "akm_empty": {
+    "subtitle": "subtitles.akmmod.akm_empty",
+    "sounds": ["akmmod:akm_empty"]
+  }
+}

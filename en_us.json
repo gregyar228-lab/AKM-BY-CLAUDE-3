@@ -1,0 +1,13 @@
+{
+  "item.akmmod.akm": "AKM Assault Rifle",
+  "item.akmmod.cartridge": "7.62x39mm Cartridge",
+  "key.akmmod.reload": "Reload AKM",
+  "key.categories.akmmod": "AKM Mod",
+  "hud.akmmod.name": "AKM 7.62x39",
+  "hud.akmmod.ammo": "%s / %s",
+  "hud.akmmod.reloading": "RELOADING...",
+  "hud.akmmod.empty": "PRESS R TO RELOAD",
+  "subtitles.akmmod.akm_shot": "AKM fires",
+  "subtitles.akmmod.akm_reload": "AKM reloads",
+  "subtitles.akmmod.akm_empty": "Click"
+}

@@ -1,0 +1,13 @@
+{
+  "item.akmmod.akm": "Автомат Калашникова АКМ",
+  "item.akmmod.cartridge": "Патрон 7,62x39",
+  "key.akmmod.reload": "Перезарядка АКМ",
+  "key.categories.akmmod": "Мод АКМ",
+  "hud.akmmod.name": "АКМ 7,62x39",
+  "hud.akmmod.ammo": "%s / %s",
+  "hud.akmmod.reloading": "ПЕРЕЗАРЯДКА...",
+  "hud.akmmod.empty": "НАЖМИ R: ПЕРЕЗАРЯДКА",
+  "subtitles.akmmod.akm_shot": "Выстрел из АКМ",
+  "subtitles.akmmod.akm_reload": "Перезарядка АКМ",
+  "subtitles.akmmod.akm_empty": "Щелчок"
+}

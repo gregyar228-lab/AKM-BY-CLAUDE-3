@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    { "item": "minecraft:copper_ingot" },
+    { "item": "minecraft:gunpowder" },
+    { "item": "minecraft:iron_nugget" }
+  ],
+  "result": {
+    "item": "akmmod:cartridge",
+    "count": 8
+  }
+}
