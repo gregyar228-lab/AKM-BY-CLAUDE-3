@@ -42,8 +42,8 @@ public class FirstPersonEvents {
     /** Size of the model (1.0 = the model pixel is 1/16 block). */
     private static final float GUN_SCALE = 0.55F;
     // ---- TUNING: shoulders and hands ----
-    private static final Vector3f SHOULDER_RIGHT = new Vector3f(0.42F, -0.50F, -0.05F);
-    private static final Vector3f SHOULDER_LEFT = new Vector3f(-0.30F, -0.50F, -0.20F);
+    private static final Vector3f SHOULDER_RIGHT = new Vector3f(0.42F, -0.40F, -0.05F);
+    private static final Vector3f SHOULDER_LEFT = new Vector3f(-0.30F, -0.40F, -0.20F);
     /** Where the hands hold the weapon, in model pixels relative to the grip (x = forward, y = up, z = right). */
     private static final Vector3f RIGHT_HAND_LOCAL = new Vector3f(-0.5F, 0.5F, 0.0F);
     private static final Vector3f LEFT_HAND_LOCAL = new Vector3f(11.0F, 2.5F, 0.0F);
@@ -91,7 +91,7 @@ public class FirstPersonEvents {
         float breath = Mth.sin((player.tickCount + pt) * 0.07F) * 0.003F * swayScale;
 
         float x = Mth.lerp(aim, HIP_X, ADS_X) + swayX;
-        float y = Mth.lerp(aim, -0.40F, -0.28F) + swayY + breath + (equip - 1.0F) * 0.6F;
+        float y = Mth.lerp(aim, -0.18F, -0.10F) + swayY + breath + (equip - 1.0F) * 0.6F;
         float z = Mth.lerp(aim, -0.75F, -0.55F);
 
         // recoil: the weapon slides back and the muzzle climbs
