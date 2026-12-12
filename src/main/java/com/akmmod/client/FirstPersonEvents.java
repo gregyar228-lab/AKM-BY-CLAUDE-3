@@ -37,7 +37,7 @@ import org.joml.Vector3f;
 public class FirstPersonEvents {
 
     // ---- TUNING: where the grip of the weapon is (hip / aiming) ----
-    private static final float HIP_X = 0.30F;
+    private static final float HIP_X = 0.20F;
     private static final float ADS_X = 0.0F;
     /** Size of the model (1.0 = the model pixel is 1/16 block). */
     private static final float GUN_SCALE = 0.55F;
@@ -91,8 +91,8 @@ public class FirstPersonEvents {
         float breath = Mth.sin((player.tickCount + pt) * 0.07F) * 0.003F * swayScale;
 
         float x = Mth.lerp(aim, HIP_X, ADS_X) + swayX;
-        float y = Mth.lerp(aim, -0.18F, -0.10F) + swayY + breath + (equip - 1.0F) * 0.6F;
-        float z = Mth.lerp(aim, -0.75F, -0.55F);
+        float y = Mth.lerp(aim, -0.05F, -0.08F) + swayY + breath + (equip - 1.0F) * 0.6F;
+        float z = Mth.lerp(aim, -0.65F, -0.55F);
 
         // recoil: the weapon slides back and the muzzle climbs
         z += kick * 0.06F * (1.0F - 0.5F * aim);
