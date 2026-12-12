@@ -12,12 +12,15 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -28,23 +31,22 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * AKM assault rifle.
- * - Hold left mouse button: full-auto fire, 600 rounds per minute.
- * - Hold right mouse button: aim down sights.
- * - R: reload (needs 7.62x39mm cartridges in the inventory, takes 2 seconds).
- * - 30 round magazine, the ammo bar on the item shows what is left.
- * - Hitscan bullets, headshots do double damage.
+- AKM assault rifle.
+- - Hold right mouse button: full-auto fire, 600 rounds per minute.
+- - R: reload (needs 7.62x39mm cartridges in the inventory, takes 2 seconds).
+- - 30 round magazine, the ammo bar on the item shows what is left.
+- - Hitscan bullets, headshots do double damage.
  */
 public class AkmItem extends Item {
     public static final int MAGAZINE_SIZE = 30;
     public static final int RELOAD_TICKS = 40;
-    /** One shot every 2 ticks = 600 rpm. */
-    public static final int TICKS_BETWEEN_SHOTS = 2;
 
     /** Damage of one bullet (8 = 4 hearts). */
     private static final float DAMAGE = 8.0F;
     private static final float HEADSHOT_MULTIPLIER = 2.0F;
     private static final double RANGE = 120.0D;
+    /** One shot every 2 ticks = 600 rpm. */
+    private static final int TICKS_BETWEEN_SHOTS = 2;
 
     private static final String TAG_AMMO = "Ammo";
     private static final String TAG_RELOAD = "Reload";
@@ -85,36 +87,75 @@ public class AkmItem extends Item {
     }
 
     // ------------------------------------------------------------------
-    // Shooting (Called from server when LMB packet arrives)
+    // Using the rifle
     // ------------------------------------------------------------------
 
-    public void tryShoot(ServerPlayer player, ItemStack stack) {
+    @Override
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+        ItemStack stack = player.getItemInHand(hand);
         if (isReloading(stack)) {
-            return;
+            return InteractionResultHolder.fail(stack);
         }
-
-        ServerLevel level = player.serverLevel();
-        long now = level.getGameTime();
-        CompoundTag tag = stack.getOrCreateTag();
-
-        // Защита от слишком частой стрельбы (не быстрее 600 выстр/мин)
-        if (now - tag.getLong(TAG_LAST_SHOT) < TICKS_BETWEEN_SHOTS) {
-            return;
-        }
-
         if (getAmmo(stack) <= 0) {
-            // Звук пустого щелчка раз в 10 тиков, чтобы не спамить в уши при зажатии ЛКМ
-            if (now - tag.getLong(TAG_LAST_SHOT) >= 10) {
-                tag.putLong(TAG_LAST_SHOT, now);
+            if (!level.isClientSide) {
                 level.playSound(null, player.getX(), player.getY(), player.getZ(),
                         ModSounds.AKM_EMPTY.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            }
+            return InteractionResultHolder.fail(stack);
+        }
+        player.startUsingItem(hand);
+        return InteractionResultHolder.consume(stack);
+    }
+
+    @Override
+    public UseAnim getUseAnimation(ItemStack stack) {
+        return UseAnim.NONE;
+    }
+
+    @Override
+    public int getUseDuration(ItemStack stack) {
+        return 72000;
+    }
+
+    @Override
+    public void onUseTick(Level level, LivingEntity entity, ItemStack stack, int remainingUseDuration) {
+        if (!(entity instanceof Player player)) {
+            return;
+        }
+        int elapsed = getUseDuration(stack) - remainingUseDuration;
+        if (elapsed % TICKS_BETWEEN_SHOTS != 0) {
+            return;
+        }
+
+        if (level.isClientSide) {
+            // Recoil is applied on the client of the shooter only (the client owns the camera).
+            if (player.isLocalPlayer() && getAmmo(stack) > 0 && !isReloading(stack)) {
+                com.akmmod.client.AkmClientState.onShot(player);
             }
             return;
         }
 
+        if (isReloading(stack)) {
+            player.stopUsingItem();
+            return;
+        }
+        if (getAmmo(stack) <= 0) {
+            level.playSound(null, player.getX(), player.getY(), player.getZ(),
+                    ModSounds.AKM_EMPTY.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
+            player.stopUsingItem();
+            return;
+        }
+
+        // Protection against re-click tricks: never faster than the cyclic rate.
+        long now = level.getGameTime();
+        CompoundTag tag = stack.getOrCreateTag();
+        if (now - tag.getLong(TAG_LAST_SHOT) < TICKS_BETWEEN_SHOTS) {
+            return;
+        }
         tag.putLong(TAG_LAST_SHOT, now);
+
         setAmmo(stack, getAmmo(stack) - 1);
-        fireBullet(level, player);
+        fireBullet((ServerLevel) level, player);
     }
 
     // ------------------------------------------------------------------
@@ -224,6 +265,7 @@ public class AkmItem extends Item {
         if (!player.getAbilities().instabuild && countCartridges(player) <= 0) {
             return;
         }
+        player.stopUsingItem();
         setReloadTicks(stack, RELOAD_TICKS);
         player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
                 ModSounds.AKM_RELOAD.get(), SoundSource.PLAYERS, 1.0F, 1.0F);
@@ -328,7 +370,13 @@ public class AkmItem extends Item {
         return slotChanged || oldStack.getItem() != newStack.getItem();
     }
 
-    /** The left mouse button is used for shooting, so the rifle never breaks blocks. */
+    /** Ammo changes every shot; this must not interrupt holding the trigger. */
+    @Override
+    public boolean canContinueUsing(ItemStack oldStack, ItemStack newStack) {
+        return oldStack.getItem() == newStack.getItem();
+    }
+
+    /** The left mouse button is used for aiming, so the rifle never breaks blocks. */
     @Override
     public boolean canAttackBlock(BlockState state, Level level, BlockPos pos, Player player) {
         return false;
