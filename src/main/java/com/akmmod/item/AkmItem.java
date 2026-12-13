@@ -31,11 +31,11 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
-- AKM assault rifle.
-- - Hold right mouse button: full-auto fire, 600 rounds per minute.
-- - R: reload (needs 7.62x39mm cartridges in the inventory, takes 2 seconds).
-- - 30 round magazine, the ammo bar on the item shows what is left.
-- - Hitscan bullets, headshots do double damage.
+ * AKM assault rifle.
+ * - Hold left mouse button: full-auto fire, 600 rounds per minute.
+ * - R: reload (needs 7.62x39mm cartridges in the inventory, takes 2 seconds).
+ * - 30 round magazine, the ammo bar on the item shows what is left.
+ * - Hitscan bullets, headshots do double damage.
  */
 public class AkmItem extends Item {
     public static final int MAGAZINE_SIZE = 30;
