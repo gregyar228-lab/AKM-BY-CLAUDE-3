@@ -8,6 +8,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
@@ -19,10 +20,11 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
-/** Left mouse button = aim (zoom, slower, steadier). Right mouse button = fire (vanilla "use"). */
+/** Right mouse button (hold) = aim (zoom, slower, steadier). Left mouse button (hold) = fire. */
 @Mod.EventBusSubscriber(modid = AkmMod.MODID, bus = Mod.EventBusSubscriber.Bus.FORGE, value = Dist.CLIENT)
 public class AimEvents {
     private static boolean sentAiming;
+    private static boolean sentFire;
 
     private static boolean holdingRifle(Minecraft mc) {
         return mc.player != null && mc.player.getMainHandItem().getItem() instanceof AkmItem;
@@ -42,14 +44,29 @@ public class AimEvents {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer player = mc.player;
         if (event.phase == TickEvent.Phase.START) {
-            // Runs before the game handles the keys: the attack key never attacks or digs with the rifle.
+            // Runs before the game handles the keys.
             if (holdingRifle(mc)) {
-                AkmClientState.aiming = mc.screen == null && rawDown(mc, mc.options.keyAttack)
-                        && !AkmItem.isReloading(player.getMainHandItem());
-                mc.options.keyAttack.setDown(false);
+                boolean reloading = AkmItem.isReloading(player.getMainHandItem());
+                boolean rmb = mc.screen == null && rawDown(mc, mc.options.keyUse);   // aim
+                boolean lmb = mc.screen == null && rawDown(mc, mc.options.keyAttack); // fire
+                AkmClientState.aiming = rmb && !reloading;
+                // Swallow the vanilla clicks: no digging, no placing, no "use" by the real RMB.
                 while (mc.options.keyAttack.consumeClick()) {
                     // swallow
                 }
+                while (mc.options.keyUse.consumeClick()) {
+                    // swallow
+                }
+                mc.options.keyAttack.setDown(false);
+                // LMB is turned into a held "use": the game keeps the automatic fire going while it is down.
+                boolean fire = lmb && !reloading;
+                mc.options.keyUse.setDown(fire);
+                // an empty magazine clicks once per press, not every tick
+                if (fire && !player.isUsingItem() && mc.gameMode != null
+                        && (!sentFire || AkmItem.getAmmo(player.getMainHandItem()) > 0)) {
+                    mc.gameMode.useItem(player, InteractionHand.MAIN_HAND);
+                }
+                sentFire = fire;
                 if (AkmClientState.aiming && player.isSprinting()) {
                     player.setSprinting(false);
                 }
@@ -69,7 +86,7 @@ public class AimEvents {
 
     @SubscribeEvent
     public static void onInteraction(InputEvent.InteractionKeyMappingTriggered event) {
-        if (event.isAttack() && holdingRifle(Minecraft.getInstance())) {
+        if ((event.isAttack() || event.isUseItem()) && holdingRifle(Minecraft.getInstance())) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }
